@@ -2,6 +2,8 @@
 
 Project website for the [NFL Lines Pipeline](https://github.com/harpereskey/nfl-lines-pipeline), which measures how far NFL point spreads landed from the final score over 27 seasons.
 
+I built this project with Claude Code, to learn the tool and teach myself along the way.
+
 The site is a single file, `index.html`, with no build step. Open it in a browser to view it.
 
 ## Where the numbers come from
