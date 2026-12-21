@@ -4,268 +4,145 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>How Good Are Point Spreads?</title>
-<meta name="description" content="A data pipeline that checks NFL point spreads against 27 seasons of results, built with Python, SQL and DuckDB by Harper Eskey.">
+<meta name="description" content="7,276 NFL games on one football field, placed by how far the point spread missed. A data pipeline project by Harper Eskey.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Lato:wght@400;700;900&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Graduate&family=Barlow:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07142a);--ink:light-dark(#14213d,#e8eef8);--muted:light-dark(#55627a,#a3b2cc);--line:light-dark(#dce3ee,#22385a);--soft:light-dark(#f4f6fa,#0d1f3a);--coral:#E8634F;--band:light-dark(#0B2545,#0a1b33);--deep:light-dark(#13315c,#9db8e8);--lite:#FF8E7A;--code:#0a1b33}
+:root{color-scheme:light;--turf:#1d5733;--turf2:#1a4f2e;--dark:#0e2a19;--chalk:#f5f8f2;--yellow:#ffd23f;--ball:#8a4522;--ink:#12301e;--mute:#4c6354}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth;scroll-padding-top:72px}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Lato,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Playfair Display",Georgia,serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
-h2{font-size:clamp(30px,4vw,44px);color:var(--deep)}
-p{margin:0 0 1rem}a{color:var(--deep)}
-.band{padding:clamp(40px,6vw,88px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
-.soft{background:var(--soft)}
-.rule{width:56px;height:5px;border-radius:3px;background:var(--coral);margin:1rem 0 1.6rem}
-.lead{font-size:19px;color:var(--muted);max-width:68ch}
-.panel{background:var(--bg);border:1px solid var(--line);border-radius:20px;padding:24px 26px}
-.panel h3{font-family:Lato,sans-serif;font-size:18px;font-weight:900;color:var(--deep);margin-bottom:.6rem}
-.panel p:last-child{margin:0}
-.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
-.note{font-size:15px;color:var(--muted)}
+body{margin:0;background:var(--chalk);color:var(--ink);font:18px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Graduate,Rockwell,serif;font-weight:400;line-height:1.08;margin:0;text-wrap:balance}
+p{margin:0}
+.pad{padding-inline:max(5vw,18px)}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--yellow);outline-offset:3px}
 
-.nav{position:sticky;top:0;z-index:10;padding:12px max(5vw,16px);background:var(--band);color:#fff;border-bottom:1px solid rgba(255,255,255,.14)}
-.nav .wrap{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
-.brand{font-family:"Playfair Display",serif;font-weight:700;font-size:20px;color:#fff;text-decoration:none;margin-right:auto}
-.nav nav{display:flex;gap:4px;flex-wrap:wrap}
-.nav nav a{color:#fff;text-decoration:none;font-weight:700;font-size:15px;padding:10px 12px;border-radius:10px}
-.nav nav a:hover,.nav nav a:focus-visible{background:rgba(255,255,255,.14);outline:none}
-.nav nav .gh{background:#fff;color:#0B2545}.nav nav .gh:hover,.nav nav .gh:focus-visible{background:var(--lite)}
+.turf{background:var(--turf);color:var(--chalk);border-bottom:10px solid var(--chalk)}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,430px);gap:24px clamp(28px,5vw,80px);align-items:center;padding-block:clamp(26px,3.6vw,46px) 26px}
+h1{font-size:clamp(38px,5vw,68px)}
+.top p.sub{font-size:20px;max-width:46ch;margin-top:16px}
+.board{background:var(--dark);border:3px solid var(--chalk);border-radius:6px;padding:16px 18px}
+.in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
+label{font-size:15px;font-weight:600;line-height:1.2}
+input{display:block;width:100%;height:54px;margin-top:6px;padding:0 4px;text-align:center;font:400 28px Graduate,Rockwell,serif;color:var(--yellow);background:#081a0f;border:1px solid #58745f;border-radius:4px;appearance:textfield;-moz-appearance:textfield}
+input::-webkit-inner-spin-button{appearance:none;margin:0}
+#out{margin-top:12px;min-height:3em}#out b{color:var(--yellow)}
+.hint{font-size:15px;color:#c4d3c6}
 
-.hero{background:var(--band);color:#fff}
-.hero h1{font-size:clamp(40px,6.4vw,72px)}
-.hero .kick{font-family:"Playfair Display",serif;font-style:italic;font-size:clamp(20px,2.4vw,26px);color:var(--lite);margin-top:.6rem}
-.hero .sub{font-size:19px;max-width:62ch;color:#e4eaf5;margin-top:1rem}
-.hero .by{font-size:16px;color:#c9d3e6}.hero .by b{color:#fff}
-.field{position:relative;margin:clamp(28px,4vw,44px) 0 0}
-.field svg{display:block;width:100%;height:auto;border-radius:20px}
-.field .bin{fill:var(--coral)}.field .hit{fill:transparent}
-.field g:hover .bin{fill:var(--lite)}
-.field figcaption{margin-top:14px;color:#c9d3e6;font-size:16px;max-width:75ch}
-.tip{position:absolute;pointer-events:none;background:#fff;color:#14213d;border-radius:10px;padding:8px 12px;font-size:14px;line-height:1.35;box-shadow:0 6px 20px rgba(0,0,0,.3);width:max-content;max-width:210px;opacity:0;transform:translate(-50%,-100%)}
-.tip b{display:block;font-size:17px;font-weight:900}
-details{margin-top:12px;font-size:15px}summary{cursor:pointer;font-weight:700;min-height:32px}
-summary:focus-visible{outline:3px solid var(--lite);outline-offset:3px;border-radius:4px}
-.scroll{overflow:auto;max-height:320px}
-table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:7px 12px 7px 0;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-th:first-child,td:first-child{text-align:left}th{color:var(--muted);font-weight:700}
-.hero table{max-width:460px}.hero th{color:#c9d3e6}.hero th,.hero td{border-color:rgba(255,255,255,.18)}
+#field{position:relative}
+#plot svg{display:block;width:100%}
+.bin{fill:var(--yellow)}g:hover>.bin{fill:#fff}
+#ball{transition:transform .55s cubic-bezier(.3,1.3,.6,1)}
+#tip{position:absolute;pointer-events:none;background:var(--chalk);color:var(--ink);padding:6px 12px;border-radius:4px;font-size:16px;line-height:1.3;width:max-content;max-width:210px;transform:translate(-50%,-100%);opacity:0}
+#tip b{display:block}
 
-.stats{padding:26px max(5vw,16px);background:var(--soft);border-bottom:1px solid var(--line)}
-.stats .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.stat b{display:block;font-family:"Playfair Display",serif;font-size:clamp(30px,3.4vw,40px);color:var(--deep);line-height:1.1;white-space:nowrap}
-.stat span{font-size:15px;color:var(--muted);font-weight:700}
-
-.try{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(24px,4vw,56px);align-items:center}
-.inputs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:end}
-label{font-size:15px;font-weight:700;color:var(--muted);display:block}
-input{width:100%;margin-top:6px;min-height:48px;padding:0 12px;font:900 20px Lato,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--muted);border-radius:12px}
-input:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
-.out{margin-top:22px;border-top:1px solid var(--line);padding-top:18px;min-height:112px}
-.out b{display:block;font-family:"Playfair Display",serif;font-size:clamp(30px,3.6vw,42px);line-height:1.1;color:var(--deep);margin-bottom:8px}
-
-.steps{display:grid;gap:36px}
-.step{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,44px);align-items:start}
-.step h3{font-size:25px;margin-bottom:.6rem}.step p{color:var(--muted);margin:0}
-.codebox{background:var(--code);border-radius:16px;border:1px solid #22385a;overflow:hidden}
-.codebox .bar{padding:10px 18px;border-bottom:1px solid #22385a;font-size:13px;color:#a3b2cc}
-.codebox pre{margin:0;padding:18px 20px;overflow:auto;font:13.5px/1.6 "JetBrains Mono",ui-monospace,monospace;color:#dfe7f5}
-
-.finding{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);align-items:center;padding:36px 0;border-top:1px solid var(--line)}
-.rule+.finding{border-top:0;padding-top:8px}
-.finding h3{font-size:clamp(24px,2.6vw,30px);margin-bottom:.8rem}
-.chart{margin:0;background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:24px clamp(16px,3vw,32px)}
-.ct{font-weight:900;color:var(--deep);margin-bottom:14px}
-.hb{display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr) 48px;gap:12px;align-items:center;margin:12px 0;font-size:16px}
-.hb i{display:block;height:22px;background:var(--coral);border-radius:0 4px 4px 0}
-.hb b{text-align:right}
-.dr{display:grid;grid-template-columns:86px minmax(0,1fr) 48px;gap:12px;align-items:center;height:36px;font-size:15px}
-.dr b{text-align:right;font-variant-numeric:tabular-nums}
-.tr{position:relative;height:100%;background:linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat}
-.tr i{position:absolute;top:50%;height:4px;margin-top:-2px;border-radius:2px;background:color-mix(in srgb,var(--coral) 45%,var(--soft))}
-.tr u{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 2px var(--soft)}
-.ax{position:relative;height:20px;margin:4px 60px 0 98px;font-size:13px;color:var(--muted)}
-.ax span{position:absolute;transform:translateX(-50%)}
-.sub2{font-weight:700;margin:18px 0 4px}.ct+.sub2{margin-top:0}
-
-.foot{background:var(--band);color:#fff}
-.foot .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
-.foot h2{color:#fff;font-size:clamp(26px,3vw,34px)}
-.foot p{margin:.5rem 0 0;color:#d6deec}
-.btn{display:inline-flex;align-items:center;min-height:46px;padding:0 20px;border-radius:12px;font-weight:900;text-decoration:none;font-size:16px;background:#fff;color:#0B2545}
-.btn:focus-visible{outline:3px solid var(--lite);outline-offset:2px}
-.foot small{display:block;color:#c9d3e6;font-size:14px;width:100%}
-@media(max-width:900px){.nav{position:static}}
-@media(max-width:860px){.try,.step,.finding,.grid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:480px){.hb{grid-template-columns:minmax(0,112px) minmax(0,1fr) 42px}.inputs label{font-size:14px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.rest{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:44px clamp(32px,6vw,96px);padding-block:clamp(40px,5vw,64px)}
+h2{font-size:clamp(25px,2.7vw,34px);margin-bottom:14px}
+.rest p{max-width:60ch}
+#line svg{display:block;width:100%;max-width:620px;height:auto;margin-top:16px}
+ul{margin:16px 0 0;padding:0;list-style:none}
+li{padding:11px 0;border-top:1px solid #c9d6ca}li b{font-weight:700}
+.btn{display:inline-block;margin-top:16px;padding:12px 20px;background:var(--turf);color:var(--chalk);font-weight:700;text-decoration:none;border-radius:4px}
+.btn:hover{background:var(--dark)}.btn:focus-visible{outline-color:var(--ball)}
+footer{background:var(--dark);color:#d5e0d6;font-size:16px;padding-block:20px}
+footer .r{display:flex;flex-wrap:wrap;gap:4px 28px;justify-content:space-between}
+details{padding-block:12px 16px;font-size:16px}summary{cursor:pointer;font-weight:600}
+.scroll{max-height:260px;overflow:auto;margin-top:8px}table{border-collapse:collapse}th,td{text-align:left;padding:4px 28px 4px 0}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:820px){.top,.rest{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){#ball{transition:none}}
 </style>
 </head>
 <body>
-<header class="nav"><div class="wrap">
-  <a class="brand" href="#top">NFL Lines Pipeline</a>
-  <nav aria-label="Sections"><a href="#spread">The spread</a><a href="#pipeline">Pipeline</a><a href="#findings">Findings</a><a href="#design">Design</a><a class="gh" href="https://github.com/harpereskey/nfl-lines-pipeline">GitHub</a></nav>
-</div></header>
-
-<main>
-<section class="hero band" id="top"><div class="wrap">
-  <h1>How good are point spreads?</h1>
-  <div class="kick">Checking the oddsmakers against 27 NFL seasons</div>
-  <p class="sub">I built a data pipeline that loads NFL results and betting lines, checks them for errors, and measures how far each spread landed from the final score.</p>
-  <p class="by"><b>Harper Eskey</b> · Python, SQL and DuckDB · December 2026</p>
-  <figure class="field" id="field">
-    <div id="plot"></div>
-    <div class="tip" id="tip"></div>
-    <figcaption>Every game from 1999 to 2025, placed by how far the spread missed. Midfield is a perfect call. Taller bars mean more games.</figcaption>
-    <details><summary>See the numbers as a table</summary><div class="scroll"><table id="ftable"></table></div></details>
-  </figure>
-</div></section>
-
-<section class="stats" aria-label="Project in numbers"><div class="wrap">
-  <div class="stat"><b>7,276</b><span>games compared</span></div>
-  <div class="stat"><b>27</b><span>completed seasons</span></div>
-  <div class="stat"><b>10.3 pts</b><span>average miss</span></div>
-  <div class="stat"><b>66%</b><span>of games won by the favorite</span></div>
-  <div class="stat"><b>12</b><span>automated data checks</span></div>
-</div></section>
-
-<section class="band" id="spread"><div class="wrap try">
-  <div>
-    <h2>What a spread predicts</h2>
-    <div class="rule"></div>
-    <p>A point spread is a guess at the final margin. If Kansas City is favored by 3 and wins by 7, the spread missed by 4 points, and Kansas City beat it.</p>
-    <p style="margin:0">That example is the 2024 season opener. Change the numbers to try another game.</p>
-  </div>
-  <div class="panel">
-    <div class="inputs">
-      <label>Home team favored by<input id="sp" type="number" step="0.5" value="3"></label>
-      <label>Home score<input id="hs" type="number" min="0" value="27"></label>
-      <label>Away score<input id="as" type="number" min="0" value="20"></label>
-    </div>
-    <div class="out" aria-live="polite"><b id="o1"></b><span id="o2"></span></div>
-    <p class="note" style="margin-top:12px">Use a negative number if the away team is favored.</p>
-  </div>
-</div></section>
-
-<section class="band soft" id="pipeline"><div class="wrap">
-  <h2>From download to answer</h2>
-  <div class="rule"></div>
-  <div class="steps" id="steps"></div>
-</div></section>
-
-<section class="band" id="findings"><div class="wrap">
-  <h2>Right on average, often wrong on the night</h2>
-  <div class="rule"></div>
-  <div class="finding">
+<header class="turf">
+  <div class="top pad">
     <div>
-      <h3>More than one game in four missed by 14 points or more</h3>
-      <p>Half of all spreads missed by 8.5 points or more. About one in five landed within a field goal of the final margin.</p>
-      <p style="margin:0">The misses balance out, though. Home teams finished just 0.09 points better than the spread on average, so it didn't lean toward either side.</p>
+      <h1>How good are point spreads?</h1>
+      <p class="sub">On average, they miss by 10 points. Here is every NFL game from 1999 to 2025, all 7,276 of them, placed by how far the final score landed from the spread.</p>
     </div>
-    <figure class="chart"><div class="ct">Share of games by size of miss</div><div id="share"></div></figure>
-  </div>
-  <div class="finding">
-    <div>
-      <h3>Spreads don't get sharper as the season goes on</h3>
-      <p>You might expect them to, since there is more to know about each team by December. In 2024 it looked that way: the average miss fell from 10.3 points early in the season to 9.1 late.</p>
-      <p style="margin:0">So I tested all 27 completed seasons, and the pattern disappeared. Late weeks beat early weeks in only 10 of them.</p>
+    <div class="board">
+      <div class="in">
+        <label>Home team favored by<input id="sp" type="number" step="0.5" value="3"></label>
+        <label>Home score<input id="hs" type="number" min="0" value="27"></label>
+        <label>Away score<input id="as" type="number" min="0" value="20"></label>
+      </div>
+      <p id="out" aria-live="polite"></p>
+      <p class="hint">Try any game and the ball moves. Use a negative number if the away team is favored.</p>
     </div>
-    <figure class="chart">
-      <div class="ct">Average miss in points, regular season</div>
-      <div id="phase"></div>
-      <figcaption class="note" style="margin-top:12px">Bars show about how far each average could move by chance (two standard errors either way).</figcaption>
-    </figure>
   </div>
-</div></section>
+  <div id="field"><div id="plot"></div><div id="tip"></div></div>
+  <details class="pad"><summary>See the field as a table</summary><div class="scroll"><table id="tbl"></table></div></details>
+</header>
 
-<section class="band soft" id="design"><div class="wrap">
-  <h2>Choices behind the data</h2>
-  <div class="rule"></div>
-  <div class="grid2">
-    <div class="panel"><h3>One row per game</h3><p>The spread and the result belong to the game, so each is stored once. With a row per team, every game would count twice in league totals.</p></div>
-    <div class="panel"><h3>Game type, not week number</h3><p>Week 18 was a playoff week before 2021 and is regular season now. Filtering by week alone would quietly mix the two.</p></div>
-    <div class="panel"><h3>A bad build can't replace a good one</h3><p>In testing, a deliberately broken query left out 129 games. The check caught it, and the earlier table stayed in place.</p></div>
-    <div class="panel"><h3>What this can't tell you</h3><p>The data has one spread per game, so it doesn't show how a line moved during the week. This measures past accuracy and isn't betting advice.</p></div>
-  </div>
-</div></section>
+<main class="rest pad">
+  <section>
+    <h2>They don't get better by December</h2>
+    <p>In 2024, spreads seemed to sharpen as the season went on. Across all 27 seasons, they didn't. One season was too few to trust.</p>
+    <div id="line"></div>
+  </section>
+  <section>
+    <h2>How it works</h2>
+    <p>A small data pipeline in Python, SQL and DuckDB.</p>
+    <ul>
+      <li><b>Load.</b> Download public NFL results and betting lines. Running it twice never duplicates a game.</li>
+      <li><b>Check.</b> Twelve tests look for missing games, duplicates and scores that disagree.</li>
+      <li><b>Build.</b> Make one clean table with a row per game. If a check fails, the last good table stays.</li>
+    </ul>
+    <a class="btn" href="https://github.com/harpereskey/nfl-lines-pipeline">See the code on GitHub</a>
+  </section>
 </main>
 
-<footer class="foot band"><div class="wrap">
-  <div>
-    <h2>Harper Eskey</h2>
-    <p>B.S. Data Science and Mathematics, St. Lawrence University (2026)<br>M.S. Data Architecture and Management, Northeastern University</p>
-  </div>
-  <a class="btn" href="https://github.com/harpereskey/nfl-lines-pipeline">See the code on GitHub</a>
-  <small>Data: nflverse. Claude (Anthropic) assisted with code and drafting.</small>
-</div></footer>
+<footer class="pad"><div class="r"><span>By <a href="https://github.com/harpereskey">Harper Eskey</a>, December 2026</span><span>Data from nflverse. Claude (Anthropic) assisted with code and drafting.</span></div></footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-// [center of 3-point bin, games]; miss = actual home margin minus spread, 1999-2025
+// [center of 3-point bin, games]; value = actual home margin minus spread, 1999-2025
 const H=[[-51,1],[-48,1],[-42,2],[-39,8],[-36,23],[-33,29],[-30,54],[-27,74],[-24,110],[-21,175],[-18,231],[-15,287],[-12,398],[-9,539],[-6,626],[-3,659],[0,842],[3,634],[6,612],[9,478],[12,373],[15,291],[18,245],[21,198],[24,145],[27,96],[30,55],[33,43],[36,21],[39,10],[42,8],[45,5],[48,2],[51,1]];
-const say=b=>b===0?'Within about 1 point':`Home team about ${Math.abs(b)} points ${b>0?'better':'worse'} than the spread`;
-$('ftable').innerHTML='<tr><th>Compared with the spread</th><th>Games</th></tr>'+H.map(([b,n])=>`<tr><td>${say(b)}</td><td>${n.toLocaleString()}</td></tr>`).join('');
+const say=b=>b===0?'Spread within about 1 point':`Home team about ${Math.abs(b)} points ${b>0?'better':'worse'} than the spread`;
+$('tbl').innerHTML='<tr><th>Result</th><th>Games</th></tr>'+H.map(([b,n])=>`<tr><td>${say(b)}</td><td>${n}</td></tr>`).join('');
+const G='font-family="Graduate,Rockwell,serif"';
+let place=()=>{},miss=4;
 
 function draw(){
-  const W=Math.max(300,$('plot').clientWidth),small=W<700,h=small?300:430,ez=small?0:64,pad=small?6:0,base=h-46,top=small?52:48;
-  const x=v=>ez+pad+(v+54)/108*(W-2*(ez+pad)),y=n=>base-(base-top)*n/842;
-  let s=`<svg viewBox="0 0 ${W} ${h}" role="img" aria-label="Histogram on a football field. Most games cluster near midfield, where the spread was exact, and counts fall away evenly on both sides, out to about 50 points."><rect width="${W}" height="${h}" fill="#143a63"/>`;
-  if(ez)s+=`<rect width="${ez}" height="${h}" fill="#0f2f54"/><rect x="${W-ez}" width="${ez}" height="${h}" fill="#0f2f54"/>`+
-    [[ez/2,-90,'Home team did worse'],[W-ez/2,90,'Home team did better']].map(([cx,r,t])=>`<text transform="translate(${cx} ${h/2}) rotate(${r})" text-anchor="middle" dominant-baseline="central" fill="#e4eaf5" font-family="Playfair Display,serif" font-weight="700" font-size="21">${t}</text>`).join('');
-  else s+=`<text x="12" y="26" fill="#e4eaf5" font-family="Lato" font-weight="700" font-size="14">← Home did worse</text><text x="${W-12}" y="26" text-anchor="end" fill="#e4eaf5" font-family="Lato" font-weight="700" font-size="14">Home did better →</text>`;
-  for(let v=-50;v<=50;v+=5){const big=v%10===0;
-    s+=`<line x1="${x(v)}" x2="${x(v)}" y1="${big?(small?38:0):base-7}" y2="${base}" stroke="#fff" stroke-opacity="${v===0?.6:big?.2:.35}" stroke-width="${v===0?2:1}"/>`;
-    if(big&&(!small||v%20===0))s+=`<text x="${x(v)}" y="${h-15}" text-anchor="middle" fill="#fff" font-family="Lato" font-weight="900" font-size="${small?15:19}">${Math.abs(v)}</text>`}
-  s+=`<line x1="${ez}" x2="${W-ez}" y1="${base}" y2="${base}" stroke="#fff" stroke-opacity=".6"/>`;
-  const slot=x(3)-x(0),w=Math.min(24,slot-2);
-  H.forEach(([b,n],i)=>{const t=Math.min(y(n),base-2),r=Math.min(4,w/2,base-t);
-    s+=`<g data-i="${i}"><rect class="hit" x="${x(b)-slot/2}" y="${top}" width="${slot}" height="${base-top}"/><path class="bin" d="M${x(b)-w/2} ${base}V${t+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${base}z"/></g>`});
-  $('plot').innerHTML=s+'</svg>';
+  const W=$('plot').clientWidth,small=W<700,h=small?340:Math.max(380,Math.min(470,innerHeight*.5)),base=h-(small?54:70),top=74,X=v=>W/2+v/56*W/2,Y=n=>base-(base-top)*n/842;
+  let s=`<svg viewBox="0 0 ${W} ${h}" height="${h}" role="img" aria-label="Football field chart. Most games pile up near midfield, where the spread was exact, and thin out evenly toward 50 points off on each side.">`;
+  for(let v=-60;v<60;v+=10)s+=`<rect x="${X(v)}" width="${X(5)-X(0)+.5}" height="${h}" fill="#1a4f2e"/>`;
+  for(let v=-50;v<=50;v+=10)s+=`<line x1="${X(v)}" x2="${X(v)}" y2="${h}" stroke="#f5f8f2" stroke-opacity="${v?.4:.9}" stroke-width="${v?1.5:3}"/>`;
+  for(let v=-55;v<=55;v++)if(v%5)s+=`<path d="M${X(v)} ${base+1}v7M${X(v)} 0v7" stroke="#f5f8f2" stroke-opacity=".45"/>`;
+  const slot=X(3)-X(0),w=Math.min(30,slot-2);
+  H.forEach(([b,n],i)=>{const y=Math.min(Y(n),base-2);s+=`<g data-i="${i}"><rect x="${X(b)-slot/2}" y="${top}" width="${slot}" height="${base-top}" fill="transparent"/><rect class="bin" x="${X(b)-w/2}" y="${y}" width="${w}" height="${base-y}"/></g>`});
+  s+=`<line x2="${W}" y1="${base}" y2="${base}" stroke="#f5f8f2" stroke-width="2"/>`;
+  const fs=small?17:32;
+  for(let v=-50;v<=50;v+=10)if(!small||v%20===0){const t=v?String(Math.abs(v)):'0';s+=`<text x="${X(v)}" y="${h-(small?20:22)}" text-anchor="middle" ${G} font-size="${fs}" fill="#f5f8f2" stroke="#1d5733" stroke-width="8" paint-order="stroke">${t}</text>`}
+  const ts=small?15:18,e=small?12:Math.max(18,W*.05);
+  [[e,'start','← Home team did worse'],[W-e,'end','Home team did better →']].forEach(([x,a,t])=>s+=`<text x="${x}" y="${small?30:36}" text-anchor="${a}" font-family="Barlow,sans-serif" font-weight="700" font-size="${ts}" fill="#f5f8f2" stroke="#1d5733" stroke-width="7" paint-order="stroke">${small?t.replace(' team',''):t}</text>`);
+  s+=`<g id="ball" pointer-events="none"><g transform="rotate(-18)"><path d="M-21 0Q0-24 21 0Q0 24-21 0z" fill="#8a4522" stroke="#f5f8f2" stroke-width="2.5"/><path d="M-8 0H8M-5-3.5v7M0-3.5v7M5-3.5v7" stroke="#f5f8f2" stroke-width="2"/></g></g></svg>`;
+  $('plot').innerHTML=s;
+  place=()=>{const c=Math.max(-54,Math.min(54,miss)),b=H.find(([k])=>Math.abs(k-c)<=1.5),y=Math.min(b?Y(b[1]):base,base)-17;$('ball').style.transform=`translate(${X(c)}px,${y}px)`};
+  place();
 }
-draw();let last=$('plot').clientWidth;
-new ResizeObserver(()=>{const w=$('plot').clientWidth;if(w!==last){last=w;draw()}}).observe($('plot'));
+function calc(){
+  const v=['sp','hs','as'].map(i=>$(i).value===''?NaN:+$(i).value),o=$('out');
+  if(!v.every(Number.isFinite)){o.textContent='Fill in all three numbers.';return}
+  const m=v[1]-v[2];miss=m-v[0];const a=Math.abs(miss);
+  const how=m===0?'The game was tied':`The home team ${m>0?'won':'lost'} by ${Math.abs(m)}`;
+  o.replaceChildren(Object.assign(document.createElement('b'),{textContent:a?`The spread missed by ${a} ${a===1?'point':'points'}.`:'The spread was exactly right.'}),` ${how}${a?`, so the ${miss>0?'home':'away'} team beat the spread.`:'.'}`);
+  place();
+}
+draw();['sp','hs','as'].forEach(i=>$(i).addEventListener('input',calc));calc();
+let last=$('plot').clientWidth;new ResizeObserver(()=>{const w=$('plot').clientWidth;if(w!==last){last=w;draw()}}).observe($('plot'));
 const tip=$('tip');
 $('plot').addEventListener('pointermove',e=>{const g=e.target.closest('g[data-i]');if(!g){tip.style.opacity=0;return}
   const [b,n]=H[g.dataset.i],f=$('field').getBoundingClientRect(),r=g.querySelector('.bin').getBoundingClientRect();
-  tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:`${n.toLocaleString()} ${n===1?'game':'games'}`}),say(b));
-  tip.style.left=Math.min(f.width-108,Math.max(108,r.left+r.width/2-f.left))+'px';tip.style.top=Math.max(64,r.top-f.top-10)+'px';tip.style.opacity=1});
+  tip.replaceChildren(Object.assign(document.createElement('b'),{textContent:`${n} ${n===1?'game':'games'}`}),say(b));
+  tip.style.left=Math.max(110,Math.min(f.width-110,r.left+r.width/2-f.left))+'px';tip.style.top=Math.max(72,r.top-f.top-8)+'px';tip.style.opacity=1});
 $('plot').addEventListener('pointerleave',()=>tip.style.opacity=0);
 
-function calc(){const v=['sp','hs','as'].map(i=>$(i).value===''?NaN:+$(i).value);
-  if(v.some(n=>!Number.isFinite(n))){$('o1').textContent='Fill in all three numbers';$('o2').textContent='';return}
-  const d=v[1]-v[2]-v[0],m=Math.abs(d),margin=v[1]-v[2];
-  $('o1').textContent=m===0?'The spread was exactly right':`The spread missed by ${m} ${m===1?'point':'points'}`;
-  const how=margin===0?'The game was tied':`The home team ${margin>0?'won':'lost'} by ${Math.abs(margin)}`;
-  $('o2').textContent=`${how}. ${d===0?'Neither side beat the spread, which is called a push.':`The ${d>0?'home':'away'} team beat the spread.`}`}
-['sp','hs','as'].forEach(i=>$(i).addEventListener('input',calc));calc();
-
-const STEPS=[
-['Load','Python downloads public NFL files and loads them into DuckDB. Running it again replaces a season instead of duplicating it.','ingest/load_raw.py',
-`con.execute("delete from raw.plays where season = ?", [season])
-con.execute("insert into raw.plays by name select * from read_parquet(?)", [str(path)])`],
-['Check the source','Eight checks look for duplicates, missing games, and scores that disagree. Each one counts bad rows, so zero is a pass.','ingest/profile_raw.py',
-`"plays whose game is missing from games":
-    "select count(*) from raw.plays p anti join raw.games g using (game_id)",`],
-['Model','SQL turns the raw data into one clean table with a row for each finished game.','sql/games.sql',
-`abs(result - spread_line) as spread_miss,
-case
-    when result > spread_line then 'home'
-    when result < spread_line then 'away'
-    else 'push'
-end as spread_winner`],
-['Build safely','The table is built inside a transaction and checked four more ways. It is only saved if every check passes.','build_models.py',
-`con.execute("rollback" if failed else "commit")
-print("checks failed, nothing saved" if failed else "saved")`]];
-const esc=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-$('steps').innerHTML=STEPS.map(([t,p,f,c])=>`<div class="step"><div><h3>${t}</h3><p>${p}</p></div><div class="codebox"><div class="bar">${f}</div><pre tabindex="0" aria-label="Code from ${f}"><code>${esc(c)}</code></pre></div></div>`).join('');
-
-const N=7276;
-$('share').innerHTML=[['Within 3 points',1566],['Within 7 points',3296],['14 or more',2063],['21 or more',876]].map(([l,n])=>{const p=Math.round(100*n/N);return `<div class="hb" title="${n.toLocaleString()} of 7,276 games"><span>${l}</span><i style="width:${p*2}%"></i><b>${p}%</b></div>`}).join('');
-
-const P=[['2024 only (272 games)',[[10.32,.96],[9.45,.88],[9.06,.73]]],['1999 to 2025 (6,967 games)',[[10.26,.17],[10.05,.17],[10.50,.18]]]],lo=7,hi=13,pc=v=>(v-lo)/(hi-lo)*100;
-$('phase').innerHTML=P.map(([t,r])=>`<div class="sub2">${t}</div>`+r.map(([m,e],i)=>`<div class="dr" title="${m.toFixed(2)} points, standard error ${e}"><span>${['Weeks 1-6','Weeks 7-12','Weeks 13+'][i]}</span><div class="tr"><i style="left:${pc(m-2*e)}%;width:${pc(m+2*e)-pc(m-2*e)}%"></i><u style="left:${pc(m)}%"></u></div><b>${m.toFixed(2)}</b></div>`).join('')).join('')+'<div class="ax">'+[7,8,9,10,11,12,13].map(v=>`<span style="left:${pc(v)}%">${v}</span>`).join('')+'</div>';
+const x=i=>70+i*165,y=v=>30+(11-v)*68,S=[['All 27 seasons',[10.258,10.047,10.499],'#1d5733',-14],['2024 only',[10.315,9.448,9.065],'#8a4522',26]];
+$('line').innerHTML=`<svg viewBox="0 0 540 222" role="img" aria-label="Average miss in points. All 27 seasons: 10.26 in weeks 1 to 6, 10.05 in weeks 7 to 12, 10.50 from week 13. 2024 only: 10.32, 9.45, 9.06."><text x="0" y="14" font-size="16" fill="#4c6354">Average miss, in points</text>`+
+ ['Weeks 1-6','Weeks 7-12','Weeks 13+'].map((t,i)=>`<text x="${x(i)}" y="214" text-anchor="middle" font-size="16" fill="#4c6354">${t}</text>`).join('')+
+ S.map(([n,v,c,dy],k)=>`<polyline points="${v.map((q,i)=>x(i)+','+y(q)).join(' ')}" fill="none" stroke="${c}" stroke-width="3"/>`+v.map((q,i)=>`<circle cx="${x(i)}" cy="${y(q)}" r="6" fill="${c}" stroke="#f5f8f2" stroke-width="2"/>`+(i?`<text x="${x(i)}" y="${y(q)+dy}" text-anchor="middle" font-size="17" font-weight="700" fill="#12301e">${q.toFixed(1)}</text>`:'')).join('')+`<text x="${x(2)+16}" y="${y(v[2])+6}" font-size="17" font-weight="700" fill="#12301e">${n}</text>`).join('')+
+ `<text x="${x(0)-14}" y="${y(10.29)+6}" text-anchor="end" font-size="17" font-weight="700" fill="#12301e">10.3</text></svg>`;
 }
 </script>
 </body>
