@@ -88,7 +88,7 @@ details{padding-block:12px 16px;font-size:16px}summary{cursor:pointer;font-weigh
     <ul>
       <li><b>Load.</b> Download public NFL results and betting lines. Running it twice never duplicates a game.</li>
       <li><b>Check.</b> Twelve tests look for missing games, duplicates and scores that disagree.</li>
-      <li><b>Build.</b> Make one clean table with a row per game. If a check fails, the last good table stays.</li>
+      <li><b>Build.</b> Make one clean table with a row per game. If the new table fails its checks, the last good one stays.</li>
     </ul>
     <a class="btn" href="https://github.com/harpereskey/nfl-lines-pipeline">See the code on GitHub</a>
   </section>
@@ -128,7 +128,7 @@ function draw(){
 const GAMES=[
  ['Start here',[['2024 opener: Ravens at Chiefs','Chiefs','Ravens',3,27,20]]],
  ['Super Bowls',[['February 2026: Seahawks vs Patriots','Patriots','Seahawks',-4.5,13,29],['February 2025: Chiefs vs Eagles','Eagles','Chiefs',-1.5,40,22],['February 2024: 49ers vs Chiefs','Chiefs','49ers',-1.5,25,22],['February 2023: Chiefs vs Eagles','Eagles','Chiefs',1,35,38],['February 2017: Patriots vs Falcons','Falcons','Patriots',-3,28,34]]],
- ['Biggest misses',[['2010: Raiders at Broncos','Broncos','Raiders',7,14,59],['2009: Titans at Patriots','Patriots','Titans',9.5,59,0],['2012: Cardinals at Seahawks','Seahawks','Cardinals',10.5,58,0]]],
+ ['Biggest misses',[['2010: Raiders at Broncos','Broncos','Raiders',7,14,59],['2009: Titans at Patriots','Patriots','Titans',9.5,59,0],['2012: Cardinals at Seahawks','Seahawks','Cardinals',10.5,58,0],['2020: Patriots at Chargers','Chargers','Patriots',2.5,0,45]]],
  ['Exactly right',[['January 2016 playoffs: Steelers at Broncos','Broncos','Steelers',7,23,16],['January 2000 Super Bowl: Rams vs Titans','Titans','Rams',-7,16,23]]]];
 const flat=GAMES.flatMap(g=>g[1]);let now=flat[0],k=0;
 $('game').innerHTML=GAMES.map(([t,g])=>`<optgroup label="${t}">${g.map(q=>`<option value="${k++}">${q[0]}</option>`).join('')}</optgroup>`).join('')+'<option value="own">Your own numbers</option>';
